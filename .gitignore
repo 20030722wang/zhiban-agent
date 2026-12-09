@@ -1,0 +1,41 @@
+.venv/
+.venv-win/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+.uploads/
+
+# Local conversation data, vector indexes, exports and model weights
+data/
+models/
+*.db
+*.sqlite
+*.sqlite3
+*.xlsx
+*.gguf
+*.safetensors
+
+# Generated reports, installers and package manager scratch directories
+target/
+dist/
+build/
+*.egg-info/
+pip-build-tracker-*/
+pip-ephem-wheel-cache-*/
+pip-install-*/
+*.log
+*.zip
+*.tar.gz
+
+# Local credentials and editor state
+*.pem
+*.key
+.agents/
+.codex/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
