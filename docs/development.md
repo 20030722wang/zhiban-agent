@@ -2,18 +2,18 @@
 
 所有命令从仓库根目录执行。Docker 镜像使用 Python 3.12；本地开发建议使用独立的 Python 3.12 虚拟环境。依赖版本见 `requirements.txt`。
 
-## 配置原则
+## 配置文件
 
 配置由 `app/core/config.py` 中的 `Settings` 统一读取，支持环境变量和项目根目录 `.env`。环境变量优先于 `.env`，修改后需要重启应用进程。
 
-- `.env.example` 是配置示例，真实密钥只保存在本地 `.env` 或运行环境。
-- `.env.example` 包含本地 Ollama / 向量服务的组合示例，复制后应按下面选定的模式调整地址和开关。
-- `mindbridge` 是当前数据库名和部分代码标识，启动命令不依赖仓库目录的名字。
+- 复制 `.env.example` 创建本地 `.env`，填写模型和邮件配置；`.env` 已加入 `.gitignore`。
+- 示例默认配置本地 Ollama 和向量服务，使用其他方式启动时需要调整地址和开关。
+- 数据库默认名称为 `mindbridge`，连接地址由 `DATABASE_URL` 配置。
 - Docker Compose 只显式传入文件中列出的环境变量；在 `.env` 增加其他 `Settings` 字段不会自动传入容器。容器内的数据库和 Redis 地址由 Compose 指定。
 
 ## 本地 Mock 模式
 
-用于检查页面、接口与业务链路，不需要下载模型，也不代表真实模型效果。Windows PowerShell：
+Mock 模式使用本地模拟回复，适合调试页面和接口，不需要下载模型。Windows PowerShell：
 
 ```powershell
 python -m venv .venv
@@ -167,7 +167,7 @@ Compose 已传入这些字段。修改后重新创建应用容器：
 docker compose up -d --no-deps --force-recreate app
 ```
 
-用新会话完成一次测试后，管理员检查 `/api/admin/reports`、`/api/admin/tool-jobs`、`/api/admin/cases` 和 `/api/admin/alerts`，再检查收件箱。邮箱连通性测试只能证明发送通道可用，完整验收还要核对报告、任务依赖与预警记录。
+配置完成后，用学生账号新建会话并发送一条高风险测试消息。等待回复结束，再用管理员账号依次检查 `/api/admin/reports`、`/api/admin/tool-jobs`、`/api/admin/cases` 和 `/api/admin/alerts`，最后确认收件箱收到对应邮件。
 
 日志模式也会保存成功状态；相同报告已有成功预警时，切换到 SMTP 后不会自动重发。缺少 SMTP 配置或发送失败会记录失败，队列按重试策略处理。
 
@@ -181,7 +181,7 @@ python -m app.mcp_tools.server
 
 工具包括 `mindbridge_excel_report`、`mindbridge_case_create`、`mindbridge_alert_send`、`mindbridge_alert_ack`、`mindbridge_case_note_add`、`mindbridge_alert_notify`。默认队列路径直接复用工具实现；只有关闭队列后的报告后处理走 stdio MCP 路径。
 
-7 个场景 Skill 位于 `skills/*/SKILL.md`，覆盖基础支持、高风险安全计划、焦虑稳定、睡眠、学业压力、转介和个案交接。它们由应用读取为角色提示约束或模板，不是操作系统权限隔离机制。
+7 个场景 Skill 位于 `skills/*/SKILL.md`，覆盖基础支持、高风险安全计划、焦虑稳定、睡眠、学业压力、转介和个案交接。运行时按场景加载其中的提示约束和模板。
 
 ## 常见排查
 
@@ -194,8 +194,8 @@ python -m app.mcp_tools.server
 | 修改 `.env` 后容器仍用旧值 | 检查 Compose 是否传入该字段，并重新创建应用容器 |
 | Windows 虚拟环境报 SSL DLL 错误 | 用干净的 Python 安装重新建立虚拟环境，避免混用 Python / OpenSSL 目录；也可在项目镜像中运行验证 |
 
-## 部署边界
+## 服务器部署
 
-当前 Compose 面向本地开发，包含公开的演示账号、固定数据库凭据及宿主机数据库端口映射。公网运行前需要替换演示凭据、限制数据库与 Redis 的网络访问、为 Basic Auth 配置 HTTPS，并使用隔离的演示数据。现有配置不能直接当作生产部署方案。
+Compose 默认映射应用、MySQL 和 Redis 端口。部署到服务器时，MySQL 和 Redis 保留在容器网络中，应用通过 HTTPS 反向代理访问。演示账号和数据库使用的默认密码也需要更换。
 
-`data/`、`.env`、模型权重和生成报告不纳入 Git；备份时分别处理数据库、Chroma 索引和必要配置，避免把真实聊天内容或邮件凭据放入源码仓库。
+数据库、Chroma 索引和 `.env` 分别备份。`data/` 是应用数据目录，存放索引、台账等运行文件，不作为静态目录对外提供访问。
