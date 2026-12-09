@@ -9,8 +9,8 @@ __pycache__/
 .uploads/
 
 # Local conversation data, vector indexes, exports and model weights
-data/
-models/
+/data/
+/models/
 *.db
 *.sqlite
 *.sqlite3
